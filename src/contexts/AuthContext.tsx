@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 interface User {
@@ -8,7 +7,13 @@ interface User {
   profileImage?: string;
 }
 
-interface Order {
+export interface OrderFeedback {
+  rating: number; // 1-5
+  comment: string;
+  submittedAt: string;
+}
+
+export interface Order {
   id: string;
   customerName: string;
   customerEmail: string;
@@ -17,7 +22,10 @@ interface Order {
   timestamp: string;
   userAgent: string;
   isSignedIn: boolean;
-  status: 'pending' | 'completed';
+  status: 'pending' | 'confirmed' | 'out_for_delivery' | 'delivered' | 'completed';
+  paymentMethod: 'pay_on_delivery' | 'pay_now';
+  paymentStatus: 'unpaid' | 'paid';
+  feedback?: OrderFeedback;
 }
 
 interface AuthContextType {
@@ -26,6 +34,7 @@ interface AuthContextType {
   login: (userData: Omit<User, 'id'>) => void;
   logout: () => void;
   addOrder: (order: Order) => void;
+  updateOrder: (orderId: string, updates: Partial<Order>) => void;
   isAuthenticated: boolean;
 }
 
@@ -41,12 +50,12 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('polytechnic-user');
+    const saved = localStorage.getItem('shoroye-user');
     return saved ? JSON.parse(saved) : null;
   });
 
   const [orders, setOrders] = useState<Order[]>(() => {
-    const saved = localStorage.getItem('polytechnic-user-orders');
+    const saved = localStorage.getItem('shoroye-user-orders');
     return saved ? JSON.parse(saved) : [];
   });
 
@@ -56,20 +65,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       id: Date.now().toString()
     };
     setUser(newUser);
-    localStorage.setItem('polytechnic-user', JSON.stringify(newUser));
+    localStorage.setItem('shoroye-user', JSON.stringify(newUser));
   };
 
   const logout = () => {
     setUser(null);
     setOrders([]);
-    localStorage.removeItem('polytechnic-user');
-    localStorage.removeItem('polytechnic-user-orders');
+    localStorage.removeItem('shoroye-user');
+    localStorage.removeItem('shoroye-user-orders');
   };
 
   const addOrder = (order: Order) => {
     const updatedOrders = [...orders, order];
     setOrders(updatedOrders);
-    localStorage.setItem('polytechnic-user-orders', JSON.stringify(updatedOrders));
+    localStorage.setItem('shoroye-user-orders', JSON.stringify(updatedOrders));
+  };
+
+  const updateOrder = (orderId: string, updates: Partial<Order>) => {
+    const updatedOrders = orders.map(o =>
+      o.id === orderId ? { ...o, ...updates } : o
+    );
+    setOrders(updatedOrders);
+    localStorage.setItem('shoroye-user-orders', JSON.stringify(updatedOrders));
   };
 
   return (
@@ -79,6 +96,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       logout,
       addOrder,
+      updateOrder,
       isAuthenticated: !!user
     }}>
       {children}

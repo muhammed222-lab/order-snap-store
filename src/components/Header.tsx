@@ -22,7 +22,7 @@ const Header = ({ onCartClick, onAuthClick, cartItemCount }: HeaderProps) => {
             </div>
             <div>
               <span className="font-bold text-2xl bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                AAP Store
+                Shoroye's Store
               </span>
               <p className="text-sm text-gray-500 hidden sm:block">
                 Campus Essentials

@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import ProductGrid from '../components/ProductGrid';
 import Cart from '../components/Cart';
@@ -7,7 +8,7 @@ import OrderSlipGenerator from '../components/OrderSlipGenerator';
 import Footer from '../components/Footer';
 import UserAuth from '../components/UserAuth';
 import { useCart } from '../contexts/CartContext';
-import { ShoppingBag, Star, Users, Clock } from 'lucide-react';
+import { ShoppingBag, Star, Users, Clock, Package } from 'lucide-react';
 
 const Index = () => {
   const [showCart, setShowCart] = useState(false);
@@ -29,12 +30,12 @@ const Index = () => {
     {
       icon: Clock,
       title: "Quick Service",
-      description: "Generate order slips instantly and collect from store"
+      description: "Order online and pay on delivery or while ordering"
     },
     {
-      icon: Users,
-      title: "Student Focused",
-      description: "Designed specifically for polytechnic students"
+      icon: Package,
+      title: "Order Tracking",
+      description: "Track your order status in real time from placement to delivery"
     },
     {
       icon: Star,
@@ -58,27 +59,27 @@ const Index = () => {
           <div className="relative container mx-auto px-4 py-16 md:py-24">
             <div className="text-center max-w-4xl mx-auto">
               <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                Your Campus Store,
+                Shoroye's Store,
                 <span className="block bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">
-                  Reimagined
+                  Your Campus Home
                 </span>
               </h1>
               <p className="text-xl md:text-2xl text-blue-100 mb-8 leading-relaxed">
-                Everything you need for your polytechnic journey - from learning materials and stationery to books, snacks, and campus essentials!
+                Everything you need for your campus journey — from learning materials and stationery to books, snacks, and essentials. Order online, pay your way!
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button 
+                <button
                   onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
                   className="bg-white text-blue-600 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-50 transition-all duration-200 shadow-lg hover:shadow-xl"
                 >
                   Start Shopping
                 </button>
-                <button 
-                  onClick={() => setShowAuth(true)}
-                  className="border-2 border-white text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-white hover:text-blue-600 transition-all duration-200"
+                <Link
+                  to="/track-order"
+                  className="border-2 border-white text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-white hover:text-blue-600 transition-all duration-200 text-center"
                 >
-                  Sign In
-                </button>
+                  📦 Track Order
+                </Link>
               </div>
             </div>
           </div>
@@ -94,7 +95,7 @@ const Index = () => {
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-                Why Choose Our Store?
+                Why Choose Shoroye's Store?
               </h2>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto">
                 We've designed the perfect shopping experience for busy students
