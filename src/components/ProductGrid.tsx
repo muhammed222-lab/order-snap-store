@@ -1,49 +1,62 @@
-
 import React, { useState } from 'react';
-import ProductCard from './ProductCard';
 import { useProducts } from '../contexts/ProductContext';
-import { Button } from '@/components/ui/button';
+import ProductCard from './ProductCard';
+import { Package } from 'lucide-react';
 
-const ProductGrid = () => {
-  const { products, categories } = useProducts();
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+interface Props { searchQuery?: string; }
 
-  const filteredProducts = selectedCategory === 'All' 
-    ? products 
-    : products.filter(product => product.category === selectedCategory);
+const ProductGrid = ({ searchQuery = '' }: Props) => {
+  const { products, categories, loading } = useProducts();
+  const [cat, setCat] = useState('All');
 
-  const allCategories = ['All', ...categories];
+  const filtered = products.filter(p => {
+    const matchCat  = cat === 'All' || p.category === cat;
+    const matchSearch = !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        p.description?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="rounded-2xl bg-gray-100 animate-pulse aspect-[3/4]" />
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-3 justify-center">
-        {allCategories.map(category => (
-          <Button
-            key={category}
-            variant={selectedCategory === category ? "default" : "outline"}
-            onClick={() => setSelectedCategory(category)}
-            className={`px-6 py-2 rounded-full transition-all duration-200 ${
-              selectedCategory === category 
-                ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' 
-                : 'hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300'
+    <div className="space-y-6">
+      {/* Category pills */}
+      <div className="flex gap-2 flex-wrap">
+        {['All', ...categories].map(c => (
+          <button
+            key={c}
+            onClick={() => setCat(c)}
+            className={`h-8 px-4 rounded-full text-xs font-medium border transition-all ${
+              cat === c
+                ? 'bg-gray-900 text-white border-gray-900'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
             }`}
           >
-            {category}
-          </Button>
+            {c}
+          </button>
         ))}
       </div>
 
-      {/* Products Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {filteredProducts.map(product => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
-
-      {filteredProducts.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500 text-lg">No products found in this category.</p>
+      {/* Grid */}
+      {filtered.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
+            <Package className="w-5 h-5 text-gray-400" />
+          </div>
+          <p className="text-sm font-medium text-gray-700">No products found</p>
+          <p className="text-xs text-gray-400 mt-1">Try a different category or search term</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {filtered.map(p => <ProductCard key={p.id} product={p} />)}
         </div>
       )}
     </div>

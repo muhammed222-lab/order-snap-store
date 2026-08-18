@@ -1,145 +1,122 @@
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import { X, Star } from 'lucide-react';
+import { addOrderFeedback } from '../lib/db';
 import { toast } from '@/hooks/use-toast';
-import { Order } from '../contexts/AuthContext';
 
-interface FeedbackModalProps {
+interface Props {
   orderId: string;
   customerName: string;
   onClose: () => void;
   onSubmitted: () => void;
 }
 
-const FeedbackModal = ({ orderId, customerName, onClose, onSubmitted }: FeedbackModalProps) => {
-  const [rating, setRating] = useState(0);
-  const [hovered, setHovered] = useState(0);
-  const [comment, setComment] = useState('');
+const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+
+const FeedbackModal = ({ orderId, customerName, onClose, onSubmitted }: Props) => {
+  const [rating,     setRating]     = useState(0);
+  const [hovered,    setHovered]    = useState(0);
+  const [comment,    setComment]    = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
     if (rating === 0) {
-      toast({ title: 'Rating required', description: 'Please select a star rating.', variant: 'destructive' });
+      toast({ title: 'Please select a rating', variant: 'destructive' });
       return;
     }
-
     setSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 600));
-
-    const feedback = {
-      rating,
-      comment: comment.trim(),
-      submittedAt: new Date().toISOString()
-    };
-
-    // Update in global orders
-    const allOrders: Order[] = JSON.parse(localStorage.getItem('shoroye-orders') || '[]');
-    const updatedOrders = allOrders.map(o =>
-      o.id === orderId ? { ...o, feedback } : o
-    );
-    localStorage.setItem('shoroye-orders', JSON.stringify(updatedOrders));
-
-    // Update in user orders too if present
-    const userOrders: Order[] = JSON.parse(localStorage.getItem('shoroye-user-orders') || '[]');
-    if (userOrders.length > 0) {
-      const updatedUserOrders = userOrders.map(o =>
-        o.id === orderId ? { ...o, feedback } : o
-      );
-      localStorage.setItem('shoroye-user-orders', JSON.stringify(updatedUserOrders));
+    try {
+      await addOrderFeedback(orderId, { rating, comment: comment.trim() });
+      toast({ title: 'Thank you for your review!' });
+      onSubmitted();
+    } catch {
+      toast({ title: 'Failed to submit', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
     }
-
-    setSubmitting(false);
-    toast({ title: 'Thank you!', description: 'Your feedback has been submitted.' });
-    onSubmitted();
   };
 
-  const ratingLabels = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
-
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-2xl border-0">
-        <CardHeader className="flex flex-row items-center justify-between bg-gradient-to-r from-yellow-50 to-orange-50 rounded-t-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-xl flex items-center justify-center">
-              <Star className="w-5 h-5 text-white" />
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-2xl overflow-hidden">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center">
+              <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
             </div>
             <div>
-              <CardTitle className="text-lg">Rate Your Order</CardTitle>
-              <p className="text-xs text-gray-500">Order: {orderId}</p>
+              <p className="text-sm font-semibold text-gray-900">Rate Your Order</p>
+              <p className="text-xs text-gray-400">{orderId}</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="hover:bg-red-50 hover:text-red-600 rounded-xl">
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-400">
             <X className="w-4 h-4" />
-          </Button>
-        </CardHeader>
-        <CardContent className="p-6 space-y-6">
-          <div className="text-center">
-            <p className="text-sm text-gray-600 mb-4">
-              Hi <strong>{customerName}</strong>, how was your experience with this order?
-            </p>
+          </button>
+        </div>
 
-            {/* Star Rating */}
-            <div className="flex justify-center gap-2 mb-2">
-              {[1, 2, 3, 4, 5].map(star => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(star)}
-                  onMouseEnter={() => setHovered(star)}
-                  onMouseLeave={() => setHovered(0)}
-                  className="transition-transform hover:scale-125 focus:outline-none"
-                  aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
-                >
-                  <Star
-                    className={`w-10 h-10 transition-colors ${
-                      star <= (hovered || rating)
-                        ? 'text-yellow-400 fill-yellow-400'
-                        : 'text-gray-300'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
+        <div className="px-5 py-5 space-y-5">
+          <p className="text-sm text-gray-600 text-center">
+            Hi <strong>{customerName}</strong>, how was your experience?
+          </p>
 
-            {(hovered || rating) > 0 && (
-              <p className="text-sm font-medium text-yellow-600">
-                {ratingLabels[hovered || rating]}
-              </p>
-            )}
+          {/* Stars */}
+          <div className="flex justify-center gap-3">
+            {[1,2,3,4,5].map(s => (
+              <button
+                key={s}
+                onClick={() => setRating(s)}
+                onMouseEnter={() => setHovered(s)}
+                onMouseLeave={() => setHovered(0)}
+                className="transition-transform hover:scale-125 focus:outline-none"
+                aria-label={`${s} star`}
+              >
+                <Star className={`w-10 h-10 transition-colors ${
+                  s <= (hovered || rating) ? 'text-amber-400 fill-amber-400' : 'text-gray-200'
+                }`} />
+              </button>
+            ))}
           </div>
+          {(hovered || rating) > 0 && (
+            <p className="text-center text-sm font-medium text-amber-600">{LABELS[hovered || rating]}</p>
+          )}
 
           {/* Comment */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1.5">
               Comment <span className="text-gray-400 font-normal">(optional)</span>
             </label>
-            <Textarea
+            <textarea
               value={comment}
               onChange={e => setComment(e.target.value)}
-              placeholder="Tell us about your experience — quality, speed, packaging..."
-              rows={4}
-              className="resize-none border-2 border-gray-200 focus:border-yellow-400"
+              placeholder="Tell us about your experience…"
+              rows={3}
               maxLength={500}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm
+                         focus:outline-none focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400
+                         focus:bg-white resize-none transition-all placeholder:text-gray-400"
             />
-            <p className="text-xs text-gray-400 text-right">{comment.length}/500</p>
+            <p className="text-xs text-gray-400 text-right mt-1">{comment.length}/500</p>
           </div>
 
+          {/* Actions */}
           <div className="flex gap-3">
-            <Button variant="outline" onClick={onClose} className="flex-1">
-              Cancel
-            </Button>
-            <Button
+            <button onClick={onClose} className="g-btn-ghost flex-1 rounded-xl">Cancel</button>
+            <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="flex-1 bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-white border-0"
+              className="flex-1 h-10 rounded-xl bg-amber-400 hover:bg-amber-500 text-white text-sm font-medium
+                         transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {submitting ? 'Submitting…' : 'Submit Review'}
-            </Button>
+              {submitting
+                ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                : <Star className="w-4 h-4 fill-white" />
+              }
+              Submit Review
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };
