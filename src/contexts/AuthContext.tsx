@@ -1,47 +1,22 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import {
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  type ConfirmationResult,
+  updateProfile,
+  sendPasswordResetEmail,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { upsertUser } from '../lib/db';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 export interface AppUser {
   uid: string;
   name: string;
-  email: string | null;
-  phone: string | null;
-  profileImage?: string;
+  email: string;
+  address: string;
   isAdmin: boolean;
-}
-
-export interface OrderFeedback {
-  rating: number;
-  comment: string;
-  submittedAt: string;
-}
-
-export interface Order {
-  id: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone?: string;
-  userId?: string;
-  items: any[];
-  total: number;
-  status: 'pending' | 'confirmed' | 'out_for_delivery' | 'delivered' | 'completed';
-  paymentMethod: 'pay_on_delivery' | 'pay_now';
-  paymentStatus: 'unpaid' | 'paid';
-  feedback?: OrderFeedback;
-  createdAt: any;
-  updatedAt: any;
 }
 
 interface AuthContextType {
@@ -50,12 +25,11 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   authLoading: boolean;
-  // Phone OTP
-  sendOtp: (phone: string, recaptchaContainerId: string) => Promise<ConfirmationResult>;
-  confirmOtp: (confirmation: ConfirmationResult, code: string, displayName: string) => Promise<void>;
-  // Admin email login
-  adminLogin: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
+  register:       (name: string, email: string, password: string, address: string) => Promise<void>;
+  login:          (email: string, password: string) => Promise<void>;
+  adminLogin:     (email: string, password: string) => Promise<void>;
+  logout:         () => Promise<void>;
+  resetPassword:  (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -70,92 +44,66 @@ const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'admin@shoroye.store';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [user, setUser]                 = useState<AppUser | null>(null);
-  const [authLoading, setAuthLoading]   = useState(true);
+  const [user,         setUser]         = useState<AppUser | null>(null);
+  const [authLoading,  setAuthLoading]  = useState(true);
 
-  // Restore profile name from localStorage (supplements Firebase Auth)
   const buildAppUser = (fu: FirebaseUser): AppUser => {
-    const saved = localStorage.getItem(`shoroye-profile-${fu.uid}`);
-    const profile = saved ? JSON.parse(saved) : {};
+    // Extra fields (address) stored in localStorage keyed by uid
+    const extra = JSON.parse(localStorage.getItem(`shoroye-extra-${fu.uid}`) || '{}');
     return {
-      uid:          fu.uid,
-      name:         profile.name || fu.displayName || fu.phoneNumber || 'Customer',
-      email:        fu.email,
-      phone:        fu.phoneNumber,
-      profileImage: profile.profileImage,
-      isAdmin:      fu.email === ADMIN_EMAIL,
+      uid:     fu.uid,
+      name:    fu.displayName || extra.name || 'Customer',
+      email:   fu.email || '',
+      address: extra.address || '',
+      isAdmin: fu.email === ADMIN_EMAIL,
     };
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, fu => {
+    return onAuthStateChanged(auth, fu => {
       setFirebaseUser(fu);
       setUser(fu ? buildAppUser(fu) : null);
       setAuthLoading(false);
     });
-    return unsub;
   }, []);
 
-  // ── Phone OTP ──────────────────────────────────────────────────────────────
-
-  const sendOtp = async (phone: string, containerId: string): Promise<ConfirmationResult> => {
-    // Clear any old verifier
-    if ((window as any).recaptchaVerifier) {
-      (window as any).recaptchaVerifier.clear();
-    }
-    const verifier = new RecaptchaVerifier(auth, containerId, { size: 'invisible' });
-    (window as any).recaptchaVerifier = verifier;
-    return signInWithPhoneNumber(auth, phone, verifier);
+  const register = async (name: string, email: string, password: string, address: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: name });
+    // Persist address locally
+    localStorage.setItem(`shoroye-extra-${cred.user.uid}`, JSON.stringify({ name, address }));
+    // Persist to Firestore
+    await upsertUser({ id: cred.user.uid, name, email, address });
+    setUser(buildAppUser(cred.user));
   };
 
-  const confirmOtp = async (
-    confirmation: ConfirmationResult,
-    code: string,
-    displayName: string
-  ): Promise<void> => {
-    const result = await confirmation.confirm(code);
-    const fu = result.user;
-    // Save name locally and to Firestore
-    const profile = { name: displayName };
-    localStorage.setItem(`shoroye-profile-${fu.uid}`, JSON.stringify(profile));
-    const appUser = buildAppUser(fu);
-    appUser.name = displayName;
-    setUser(appUser);
-    try {
-      await upsertUser({
-        id:    fu.uid,
-        name:  displayName,
-        email: fu.email || '',
-        phone: fu.phoneNumber || '',
-      });
-    } catch (e) {
-      console.warn('Firestore user save failed', e);
-    }
-  };
-
-  // ── Admin login ────────────────────────────────────────────────────────────
-
-  const adminLogin = async (email: string, password: string): Promise<void> => {
+  const login = async (email: string, password: string) => {
     await signInWithEmailAndPassword(auth, email, password);
   };
 
-  // ── Logout ─────────────────────────────────────────────────────────────────
+  const adminLogin = async (email: string, password: string) => {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    if (cred.user.email !== ADMIN_EMAIL) {
+      await signOut(auth);
+      throw new Error('Not an admin account.');
+    }
+  };
 
-  const logout = async (): Promise<void> => {
+  const logout = async () => {
     await signOut(auth);
+  };
+
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
   };
 
   return (
     <AuthContext.Provider value={{
-      user,
-      firebaseUser,
+      user, firebaseUser,
       isAuthenticated: !!user,
-      isAdmin:         user?.isAdmin ?? false,
+      isAdmin: user?.isAdmin ?? false,
       authLoading,
-      sendOtp,
-      confirmOtp,
-      adminLogin,
-      logout,
+      register, login, adminLogin, logout, resetPassword,
     }}>
       {children}
     </AuthContext.Provider>
