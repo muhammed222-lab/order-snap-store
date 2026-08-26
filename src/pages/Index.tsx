@@ -1,162 +1,106 @@
-
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import ProductGrid from '../components/ProductGrid';
 import Cart from '../components/Cart';
 import OrderSlipGenerator from '../components/OrderSlipGenerator';
 import Footer from '../components/Footer';
-import UserAuth from '../components/UserAuth';
 import { useCart } from '../contexts/CartContext';
-import { ShoppingBag, Star, Users, Clock } from 'lucide-react';
+import { Package, Truck, Star, ShieldCheck } from 'lucide-react';
+
+const FEATURES = [
+  { icon: Package,     title: 'Order Online',     desc: 'Browse and order campus essentials from your phone or laptop.' },
+  { icon: Truck,       title: 'Fast Delivery',    desc: 'Choose delivery or pick-up. Pay on delivery or while ordering.' },
+  { icon: Star,        title: 'Rated Products',   desc: 'Real reviews from students who bought and used every item.' },
+  { icon: ShieldCheck, title: 'Verified Orders',  desc: 'Every order has a unique ID. Track status in real time.' },
+];
 
 const Index = () => {
-  const [showCart, setShowCart] = useState(false);
-  const [showOrderSlip, setShowOrderSlip] = useState(false);
-  const [showAuth, setShowAuth] = useState(false);
+  const [showCart,      setShowCart]      = useState(false);
+  const [showCheckout,  setShowCheckout]  = useState(false);
+  const [search,        setSearch]        = useState('');
   const { cartItems } = useCart();
 
-  const handleGenerateOrderSlip = () => {
-    setShowCart(false);
-    setShowOrderSlip(true);
-  };
-
-  const features = [
-    {
-      icon: ShoppingBag,
-      title: "Campus Essentials",
-      description: "Browse learning materials, stationery, and campus necessities"
-    },
-    {
-      icon: Clock,
-      title: "Quick Service",
-      description: "Generate order slips instantly and collect from store"
-    },
-    {
-      icon: Users,
-      title: "Student Focused",
-      description: "Designed specifically for polytechnic students"
-    },
-    {
-      icon: Star,
-      title: "Quality Products",
-      description: "Curated selection of academic and lifestyle essentials"
-    }
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      <Header 
-        onCartClick={() => setShowCart(true)} 
-        onAuthClick={() => setShowAuth(true)}
+    <div className="min-h-screen bg-white flex flex-col">
+      <Header
+        onCartClick={() => setShowCart(true)}
         cartItemCount={cartItems.length}
+        onSearchChange={setSearch}
       />
-      
+
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 text-white">
-          <div className="absolute inset-0 bg-black/20"></div>
-          <div className="relative container mx-auto px-4 py-16 md:py-24">
-            <div className="text-center max-w-4xl mx-auto">
-              <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                Your Campus Store,
-                <span className="block bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">
-                  Reimagined
-                </span>
+        {/* Hero */}
+        <section className="bg-[#f8f9fa] border-b border-gray-100">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 flex flex-col sm:flex-row items-center gap-10">
+            <div className="flex-1 text-center sm:text-left">
+              <p className="text-sm font-medium text-blue-600 mb-3 tracking-wide uppercase">Campus Store</p>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-gray-900 leading-tight mb-4">
+                Easy shopping,<br />
+                <span className="text-blue-600">delivered.</span>
               </h1>
-              <p className="text-xl md:text-2xl text-blue-100 mb-8 leading-relaxed">
-                Everything you need for your polytechnic journey - from learning materials and stationery to books, snacks, and campus essentials!
+              <p className="text-gray-500 text-base sm:text-lg max-w-lg mb-8">
+                Stationery, electronics, snacks, safety gear and more. order online and pay your way.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button 
+              <div className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-start">
+                <button
                   onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="bg-white text-blue-600 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-50 transition-all duration-200 shadow-lg hover:shadow-xl"
+                  className="h-11 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
                 >
-                  Start Shopping
+                  Shop now
                 </button>
-                <button 
-                  onClick={() => setShowAuth(true)}
-                  className="border-2 border-white text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-white hover:text-blue-600 transition-all duration-200"
+                <Link
+                  to="/track-order"
+                  className="h-11 px-6 rounded-full border border-gray-200 text-gray-700 text-sm font-medium
+                             hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  Sign In
-                </button>
+                  <Package className="w-4 h-4" /> Track order
+                </Link>
               </div>
             </div>
+            <div className="flex-shrink-0">
+              <img src="/image.png" alt="Marketing for a Minimart Store" className="w-52 sm:w-64 h-auto object-contain" />
+            </div>
           </div>
-          
-          {/* Decorative elements */}
-          <div className="absolute top-10 left-10 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
-          <div className="absolute bottom-10 right-10 w-32 h-32 bg-purple-400/20 rounded-full blur-2xl"></div>
-          <div className="absolute top-1/2 left-1/4 w-16 h-16 bg-yellow-400/20 rounded-full blur-lg"></div>
         </section>
 
-        {/* Features Section */}
-        <section className="py-16 md:py-24">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-                Why Choose Our Store?
-              </h2>
-              <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                We've designed the perfect shopping experience for busy students
-              </p>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {features.map((feature, index) => (
-                <div 
-                  key={index}
-                  className="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 hover:border-blue-200 group"
-                >
-                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                    <feature.icon className="w-8 h-8 text-white" />
+        {/* Features */}
+        <section className="border-b border-gray-100">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              {FEATURES.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="space-y-2">
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <Icon className="w-4.5 h-4.5 text-blue-600 w-[18px] h-[18px]" />
                   </div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    {feature.description}
-                  </p>
+                  <p className="text-sm font-semibold text-gray-900">{title}</p>
+                  <p className="text-xs text-gray-500 leading-relaxed">{desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Products Section */}
-        <section id="products" className="py-16 md:py-24 bg-white">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-                Campus Essentials
-              </h2>
-              <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                Everything you need for your academic and campus life
-              </p>
-            </div>
-            <ProductGrid />
+        {/* Products */}
+        <section id="products" className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900">Campus Essentials</h2>
+            <p className="text-sm text-gray-500 mt-1">Everything you need for academic and campus life</p>
           </div>
+          <ProductGrid searchQuery={search} />
         </section>
       </main>
 
       <Footer />
 
       {showCart && (
-        <Cart 
+        <Cart
           onClose={() => setShowCart(false)}
-          onGenerateOrderSlip={handleGenerateOrderSlip}
+          onCheckout={() => { setShowCart(false); setShowCheckout(true); }}
         />
       )}
-
-      {showOrderSlip && (
-        <OrderSlipGenerator 
-          onClose={() => setShowOrderSlip(false)}
-        />
-      )}
-
-      {showAuth && (
-        <UserAuth 
-          onClose={() => setShowAuth(false)}
-        />
+      {showCheckout && (
+        <OrderSlipGenerator onClose={() => setShowCheckout(false)} />
       )}
     </div>
   );

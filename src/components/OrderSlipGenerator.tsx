@@ -1,326 +1,242 @@
-
 import React, { useState, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { X, Download, Share2 } from 'lucide-react';
+import { X, Download, Share2, CreditCard, Truck, Copy, Check, MapPin } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
+import { createOrder } from '../lib/db';
 import { toast } from '@/hooks/use-toast';
 
-interface OrderSlipGeneratorProps {
-  onClose: () => void;
-}
+interface Props { onClose: () => void; }
+type PayMethod = 'pay_on_delivery' | 'pay_now';
 
-const OrderSlipGenerator = ({ onClose }: OrderSlipGeneratorProps) => {
-  const [customerName, setCustomerName] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
+const OrderSlipGenerator = ({ onClose }: Props) => {
+  const { user } = useAuth();
   const { cartItems, getCartTotal, clearCart } = useCart();
-  const { user, addOrder } = useAuth();
+
+  const [guestName,    setGuestName]    = useState('');
+  const [guestEmail,   setGuestEmail]   = useState('');
+  const [guestAddress, setGuestAddress] = useState('');
+  const [payMethod,    setPayMethod]    = useState<PayMethod>('pay_on_delivery');
+  const [loading,      setLoading]      = useState(false);
+  const [orderId,      setOrderId]      = useState('');
+  const [copied,       setCopied]       = useState(false);
   const slipRef = useRef<HTMLDivElement>(null);
 
-  const generateOrderId = () => {
-    return `PS-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-  };
+  const placed = !!orderId;
+  const total  = getCartTotal();
+  const now    = new Date();
 
-  const getUserAgent = () => {
-    return navigator.userAgent;
-  };
+  const handlePlace = async () => {
+    const name    = user?.name    || guestName.trim();
+    const email   = user?.email   || guestEmail.trim();
+    const address = user?.address || guestAddress.trim();
 
-  const handleGenerateSlip = async () => {
-    if (!customerName.trim() && !user) {
-      toast({
-        title: "Name required",
-        description: "Please enter your name to generate the order slip.",
-        variant: "destructive"
+    if (!name)  { toast({ title: 'Enter your name',  variant: 'destructive' }); return; }
+    if (!email) { toast({ title: 'Enter your email', variant: 'destructive' }); return; }
+    if (cartItems.length === 0) { toast({ title: 'Cart is empty', variant: 'destructive' }); return; }
+
+    setLoading(true);
+    try {
+      const id = await createOrder({
+        customerName:    name,
+        customerEmail:   email,
+        customerAddress: address,
+        userId:          user?.uid,
+        items:           cartItems,
+        total,
+        status:          'pending',
+        paymentMethod:   payMethod,
+        paymentStatus:   payMethod === 'pay_now' ? 'paid' : 'unpaid',
       });
-      return;
+      setOrderId(id);
+      clearCart();
+      toast({ title: 'Order placed!', description: `ID: ${id}` });
+    } catch (err) {
+      console.error(err);
+      toast({ title: 'Failed to place order. Check connection.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
     }
-
-    setIsGenerating(true);
-    
-    // Simulate order processing
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const orderId = generateOrderId();
-    const orderData = {
-      id: orderId,
-      customerName: user?.name || customerName,
-      customerEmail: user?.email || '',
-      items: cartItems,
-      total: getCartTotal(),
-      timestamp: new Date().toISOString(),
-      userAgent: getUserAgent(),
-      isSignedIn: !!user,
-      status: 'pending' as const
-    };
-
-    // Save order to localStorage (simulating CSV storage)
-    const existingOrders = JSON.parse(localStorage.getItem('polytechnic-orders') || '[]');
-    existingOrders.push(orderData);
-    localStorage.setItem('polytechnic-orders', JSON.stringify(existingOrders));
-
-    // Add order to user's history if signed in
-    if (user) {
-      addOrder(orderData);
-    }
-
-    // Clear cart after successful order
-    clearCart();
-    
-    setIsGenerating(false);
-    
-    toast({
-      title: "Order slip generated!",
-      description: `Order ${orderId} has been created successfully.`,
-    });
   };
 
-  const handleDownloadAsImage = async () => {
-    if (slipRef.current) {
-      try {
-        // Use html2canvas to convert the slip to image
-        const html2canvas = (await import('html2canvas')).default;
-        const canvas = await html2canvas(slipRef.current, {
-          backgroundColor: '#ffffff',
-          scale: 2,
-          width: 350,
-          height: slipRef.current.scrollHeight,
-          useCORS: true
-        });
-        
-        // Create download link
-        const link = document.createElement('a');
-        link.download = `order-slip-${generateOrderId()}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        
-        toast({
-          title: "Download started",
-          description: "Your order slip image is being downloaded.",
-        });
-      } catch (error) {
-        console.error('Error generating image:', error);
-        toast({
-          title: "Download failed",
-          description: "Could not generate image. Please try the print option.",
-          variant: "destructive"
-        });
-      }
+  const copyId = () => {
+    navigator.clipboard.writeText(orderId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = async () => {
+    if (!slipRef.current) return;
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const canvas = await html2canvas(slipRef.current, { backgroundColor: '#fff', scale: 2, useCORS: true });
+      const a = document.createElement('a');
+      a.download = `shoroye-${orderId || 'order'}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    } catch {
+      toast({ title: 'Download failed', variant: 'destructive' });
     }
   };
 
   const handlePrint = () => {
-    if (slipRef.current) {
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Order Slip</title>
-              <style>
-                body { 
-                  font-family: monospace; 
-                  padding: 20px; 
-                  margin: 0;
-                  background: white;
-                }
-                .slip { 
-                  max-width: 350px; 
-                  margin: 0 auto;
-                  background: white;
-                }
-                @media print {
-                  body { padding: 0; }
-                  .slip { max-width: 100%; }
-                }
-              </style>
-            </head>
-            <body>
-              ${slipRef.current.innerHTML}
-            </body>
-          </html>
-        `);
-        printWindow.document.close();
-        printWindow.print();
-      }
-    }
+    if (!slipRef.current) return;
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(`<html><head><title>Order – Marketing for a Minimart Store</title>
+      <style>body{font-family:monospace;padding:20px}</style></head>
+      <body>${slipRef.current.innerHTML}</body></html>`);
+    w.document.close();
+    w.print();
   };
 
-  const orderId = generateOrderId();
-  const now = new Date();
+  const inp = 'w-full h-10 px-3 rounded-xl border border-gray-200 text-sm text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all';
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Generate Order Slip</CardTitle>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center">
+      <div className="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl max-h-[94vh] overflow-y-auto shadow-xl">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+          <h2 className="text-sm font-semibold text-gray-900">Checkout</h2>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-400">
             <X className="w-4 h-4" />
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {!user && (
-            <div className="space-y-2">
-              <Label htmlFor="customerName">Your Full Name</Label>
-              <Input
-                id="customerName"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Enter your full name"
-              />
+          </button>
+        </div>
+
+        <div className="px-5 py-5 space-y-4">
+
+          {/* Guest fields */}
+          {!user && !placed && (
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Your details</p>
+              <input className={inp} placeholder="Full name *" value={guestName}    onChange={e => setGuestName(e.target.value)} />
+              <input className={inp} placeholder="Email *"     type="email" value={guestEmail}   onChange={e => setGuestEmail(e.target.value)} />
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                <input className={`${inp} pl-8`} placeholder="Delivery address" value={guestAddress} onChange={e => setGuestAddress(e.target.value)} />
+              </div>
             </div>
           )}
 
-          {/* Order Slip Preview */}
-          <div 
-            ref={slipRef}
-            className="bg-white border-2 border-dashed border-gray-300 p-4 text-xs font-mono relative overflow-hidden"
-            style={{ 
-              width: '350px',
-              backgroundImage: `
-                repeating-linear-gradient(
-                  45deg,
-                  transparent,
-                  transparent 35px,
-                  rgba(0,0,0,0.03) 35px,
-                  rgba(0,0,0,0.03) 40px
-                ),
-                linear-gradient(
-                  to bottom,
-                  rgba(0,0,0,0.02),
-                  rgba(0,0,0,0.02)
-                )
-              `
-            }}
-          >
-            {/* Watermarks */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div 
-                className="text-gray-200 text-2xl font-bold transform -rotate-45 opacity-30"
-                style={{ fontSize: '8px' }}
-              >
-                Powered by Polytechnic Store
-              </div>
+          {/* Signed-in address display */}
+          {user && user.address && !placed && (
+            <div className="flex items-start gap-2 text-sm text-gray-600 bg-gray-50 rounded-xl px-3 py-2.5">
+              <MapPin className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
+              <span>{user.address}</span>
             </div>
-            <div className="absolute top-4 right-4 text-gray-200 text-xs opacity-20 transform rotate-12">
-              {orderId}
-            </div>
+          )}
 
-            <div className="relative z-10">
-              {/* Header */}
-              <div className="text-center border-b border-gray-400 pb-2 mb-3">
-                <div className="font-bold text-sm">POLYTECHNIC STORE</div>
-                <div className="text-xs">Student Campus Store</div>
-                <div className="text-xs">Order Slip</div>
-              </div>
-
-              {/* Order Info */}
-              <div className="space-y-1 mb-3 text-xs">
-                <div>Order ID: {orderId}</div>
-                <div>Date: {now.toLocaleDateString()}</div>
-                <div>Time: {now.toLocaleTimeString()}</div>
-                <div>Customer: {user?.name || customerName || 'N/A'}</div>
-                {user?.email && <div>Email: {user.email}</div>}
-                {user && (
-                  <div className="flex items-center space-x-2 mt-2">
-                    <span>Status: Signed In</span>
-                    {user.profileImage && (
-                      <img
-                        src={user.profileImage}
-                        alt={user.name}
-                        className="w-8 h-8 rounded-full object-cover border"
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Items */}
-              <div className="border-t border-gray-400 pt-2 mb-3">
-                <div className="font-bold mb-2">ITEMS:</div>
-                {cartItems.map(item => (
-                  <div key={item.id} className="mb-1">
-                    <div className="flex justify-between">
-                      <span className="truncate flex-1">{item.name}</span>
-                      <span>₦{item.price.toLocaleString()}</span>
-                    </div>
-                    <div className="text-gray-600">Qty: {item.quantity}</div>
-                  </div>
+          {/* Payment method */}
+          {!placed && (
+            <div>
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Payment method</p>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  { v: 'pay_on_delivery', icon: Truck,       label: 'Pay on delivery' },
+                  { v: 'pay_now',         icon: CreditCard,  label: 'Pay now'         },
+                ] as const).map(({ v, icon: Icon, label }) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setPayMethod(v)}
+                    className={`flex items-center gap-2 h-11 px-3 rounded-xl border text-sm font-medium transition-all ${
+                      payMethod === v
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    {label}
+                  </button>
                 ))}
               </div>
-
-              {/* Total */}
-              <div className="border-t border-gray-400 pt-2 mb-3">
-                <div className="flex justify-between font-bold">
-                  <span>TOTAL:</span>
-                  <span>₦{getCartTotal().toLocaleString()}</span>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="text-center text-xs text-gray-600 border-t border-gray-400 pt-2">
-                <div>Thank you for your order!</div>
-                <div>Present this slip at the store</div>
-                <div className="mt-1 text-gray-500">
-                  Generated: {getUserAgent().split(' ')[0]}
-                </div>
-              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                {payMethod === 'pay_now'
+                  ? 'Payment confirmed — present slip at store.'
+                  : `Pay ₦${total.toLocaleString()} when you collect.`}
+              </p>
             </div>
-          </div>
+          )}
 
-          <div className="flex space-x-2">
-            <Button 
-              onClick={handleGenerateSlip} 
-              disabled={isGenerating}
-              className="flex-1"
-            >
-              {isGenerating ? 'Generating...' : 'Generate Order'}
-            </Button>
-          </div>
-
-          <div className="flex space-x-2">
-            <Button 
-              variant="outline" 
-              onClick={handleDownloadAsImage}
-              className="flex-1"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Save as Image
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={handlePrint}
-              className="flex-1"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Print
-            </Button>
-          </div>
-
-          <Button 
-            variant="outline"
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({
-                  title: 'Polytechnic Store Order',
-                  text: `Order ${orderId} - Total: ₦${getCartTotal().toLocaleString()}`
-                });
-              } else {
-                toast({
-                  title: "Share",
-                  description: "Share functionality is not available on this device.",
-                });
-              }
-            }}
-            className="w-full"
+          {/* Slip preview */}
+          <div
+            ref={slipRef}
+            className="border border-dashed border-gray-200 rounded-xl p-4 text-[11px] font-mono bg-gray-50 space-y-2"
           >
-            <Share2 className="w-4 h-4 mr-2" />
-            Share
-          </Button>
-        </CardContent>
-      </Card>
+            <div className="text-center pb-2 border-b border-gray-200">
+              <p className="font-bold">Marketing for a Minimart Store</p>
+              <p className="text-gray-500">Easy shopping</p>
+            </div>
+            <div className="space-y-0.5 text-gray-700">
+              <p>Customer : {user?.name    || guestName    || '—'}</p>
+              <p>Email    : {user?.email   || guestEmail   || '—'}</p>
+              {(user?.address || guestAddress) && (
+                <p>Address  : {user?.address || guestAddress}</p>
+              )}
+              <p>Date     : {now.toLocaleDateString()} {now.toLocaleTimeString()}</p>
+              <p>Payment  : {payMethod === 'pay_now' ? 'Paid online' : 'Pay on delivery'}</p>
+              {orderId && <p>Order ID : <strong>{orderId}</strong></p>}
+            </div>
+            <div className="border-t border-gray-200 pt-2">
+              <p className="font-bold mb-1">ITEMS</p>
+              {(placed ? [] : cartItems).length === 0 && placed
+                ? <p className="text-gray-400">— items recorded in system —</p>
+                : cartItems.map(i => (
+                    <div key={i.id} className="flex justify-between">
+                      <span className="truncate flex-1 mr-2">{i.name} x{i.quantity}</span>
+                      <span>₦{(i.price * i.quantity).toLocaleString()}</span>
+                    </div>
+                  ))
+              }
+            </div>
+            <div className="border-t border-gray-200 pt-2 flex justify-between font-bold">
+              <span>TOTAL</span>
+              <span>₦{total.toLocaleString()}</span>
+            </div>
+            <p className="text-center text-gray-400 text-[10px] pt-1">Present at store · Track at shoroye-53ae0.web.app</p>
+          </div>
+
+          {/* Actions */}
+          {placed ? (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4 space-y-2">
+              <p className="text-green-700 font-semibold text-sm">Order placed successfully</p>
+              <div className="flex items-center gap-2 bg-white border border-green-200 rounded-lg px-3 py-2">
+                <span className="text-xs font-mono text-gray-700 flex-1 truncate">{orderId}</span>
+                <button onClick={copyId} className="text-gray-400 hover:text-green-600 transition-colors">
+                  {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-xs text-green-600">Save this ID to track your order.</p>
+            </div>
+          ) : (
+            <button
+              onClick={handlePlace}
+              disabled={loading}
+              className="w-full h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium
+                         flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+            >
+              {loading && <span className="spinner" />}
+              {loading ? 'Placing order...' : `Place order · ₦${total.toLocaleString()}`}
+            </button>
+          )}
+
+          {/* Export */}
+          <div className="flex gap-2">
+            <button onClick={handleDownload} className="flex-1 h-9 rounded-full border border-gray-200 text-xs text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors">
+              <Download className="w-3.5 h-3.5" /> Save image
+            </button>
+            <button onClick={handlePrint} className="flex-1 h-9 rounded-full border border-gray-200 text-xs text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors">
+              <Download className="w-3.5 h-3.5" /> Print
+            </button>
+            <button
+              onClick={() => navigator.share?.({ title: "Marketing for a Minimart Store", text: `Order ${orderId}` })}
+              className="flex-1 h-9 rounded-full border border-gray-200 text-xs text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Share
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
