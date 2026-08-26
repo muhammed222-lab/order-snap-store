@@ -9,7 +9,7 @@ const Footer = () => (
 
         {/* Brand */}
         <div>
-          <img src="/image.png" alt="Shoroye's Store" className="h-10 object-contain mb-3" />
+          <img src="/image.png" alt="Marketing for a Minimart Store" className="h-10 object-contain mb-3" />
           <p className="text-sm text-gray-500 max-w-xs">
             Your campus store for stationery, electronics, snacks and essentials.
           </p>
@@ -44,7 +44,7 @@ const Footer = () => (
       </div>
 
       <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-2">
-        <p className="text-xs text-gray-400">© {new Date().getFullYear()} Shoroye's Store. All rights reserved.</p>
+        <p className="text-xs text-gray-400">© {new Date().getFullYear()} Marketing for a Minimart Store. All rights reserved.</p>
         <p className="text-xs text-gray-400">v2.0.0</p>
       </div>
     </div>

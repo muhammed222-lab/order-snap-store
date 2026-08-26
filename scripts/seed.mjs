@@ -1,5 +1,5 @@
 /**
- * Shoroye's Store — Seed script
+ * Marketing for a Minimart Store — Seed script
  * Runs with the Firebase Admin SDK (bypasses Firestore security rules)
  *
  * Usage:  node scripts/seed.mjs

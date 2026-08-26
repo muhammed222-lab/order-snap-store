@@ -82,7 +82,7 @@ const OrderSlipGenerator = ({ onClose }: Props) => {
     if (!slipRef.current) return;
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<html><head><title>Order – Shoroye's Store</title>
+    w.document.write(`<html><head><title>Order – Marketing for a Minimart Store</title>
       <style>body{font-family:monospace;padding:20px}</style></head>
       <body>${slipRef.current.innerHTML}</body></html>`);
     w.document.close();
@@ -164,8 +164,8 @@ const OrderSlipGenerator = ({ onClose }: Props) => {
             className="border border-dashed border-gray-200 rounded-xl p-4 text-[11px] font-mono bg-gray-50 space-y-2"
           >
             <div className="text-center pb-2 border-b border-gray-200">
-              <p className="font-bold">SHOROYE'S STORE</p>
-              <p className="text-gray-500">Your Campus Home</p>
+              <p className="font-bold">Marketing for a Minimart Store</p>
+              <p className="text-gray-500">Easy shopping</p>
             </div>
             <div className="space-y-0.5 text-gray-700">
               <p>Customer : {user?.name    || guestName    || '—'}</p>
@@ -229,7 +229,7 @@ const OrderSlipGenerator = ({ onClose }: Props) => {
               <Download className="w-3.5 h-3.5" /> Print
             </button>
             <button
-              onClick={() => navigator.share?.({ title: "Shoroye's Store", text: `Order ${orderId}` })}
+              onClick={() => navigator.share?.({ title: "Marketing for a Minimart Store", text: `Order ${orderId}` })}
               className="flex-1 h-9 rounded-full border border-gray-200 text-xs text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors"
             >
               <Share2 className="w-3.5 h-3.5" /> Share

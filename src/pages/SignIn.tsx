@@ -82,7 +82,7 @@ const SignIn = () => {
 
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <img src="/image.png" alt="Shoroye's Store" className="h-14 object-contain" />
+            <img src="/image.png" alt="Marketing for a Minimart Store" className="h-14 object-contain" />
           </div>
 
           {/* Card */}

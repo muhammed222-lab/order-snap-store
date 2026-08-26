@@ -215,7 +215,7 @@ const AdminDashboard = () => {
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <span className="text-white text-sm font-bold">S</span>
             </div>
-            <span className="font-semibold text-gray-900 text-sm">Shoroye's Store <span className="text-gray-400 font-normal">Admin</span></span>
+            <span className="font-semibold text-gray-900 text-sm">Marketing for a Minimart Store <span className="text-gray-400 font-normal">Admin</span></span>
           </div>
           <div className="flex gap-2">
             <button onClick={() => window.open('/', '_blank')} className="g-btn-ghost h-8 px-3 text-xs rounded-full">

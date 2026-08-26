@@ -1,5 +1,5 @@
 /**
- * Shoroye's Store — REST seed script (no firebase-admin needed)
+ * Marketing for a Minimart Store — REST seed script (no firebase-admin needed)
  * Uses Google OAuth2 + Firestore REST API directly with the service account.
  *
  * Usage:  node scripts/seed-rest.mjs

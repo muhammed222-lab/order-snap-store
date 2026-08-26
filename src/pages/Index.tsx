@@ -36,7 +36,7 @@ const Index = () => {
             <div className="flex-1 text-center sm:text-left">
               <p className="text-sm font-medium text-blue-600 mb-3 tracking-wide uppercase">Campus Store</p>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-gray-900 leading-tight mb-4">
-                Your campus home,<br />
+                Easy shopping,<br />
                 <span className="text-blue-600">delivered.</span>
               </h1>
               <p className="text-gray-500 text-base sm:text-lg max-w-lg mb-8">
@@ -59,7 +59,7 @@ const Index = () => {
               </div>
             </div>
             <div className="flex-shrink-0">
-              <img src="/image.png" alt="Shoroye's Store" className="w-52 sm:w-64 h-auto object-contain" />
+              <img src="/image.png" alt="Marketing for a Minimart Store" className="w-52 sm:w-64 h-auto object-contain" />
             </div>
           </div>
         </section>

@@ -77,7 +77,7 @@ const OrderTracking = () => {
             <div className="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center">
               <span className="text-white text-xs font-bold">S</span>
             </div>
-            <span className="text-sm font-semibold text-gray-800">Shoroye's Store</span>
+            <span className="text-sm font-semibold text-gray-800">Marketing for a Minimart Store</span>
           </div>
         </div>
       </header>

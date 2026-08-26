@@ -55,12 +55,12 @@ const AdminLogin = () => {
 
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <img src="/image.png" alt="Shoroye's Store" className="h-16 object-contain" />
+            <img src="/image.png" alt="Marketing for a Minimart Store" className="h-16 object-contain" />
           </div>
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h1 className="text-lg font-semibold text-gray-900 mb-1">Admin sign in</h1>
-            <p className="text-sm text-gray-500 mb-6">Shoroye's Store management panel</p>
+            <p className="text-sm text-gray-500 mb-6">Marketing for a Minimart Store management panel</p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}

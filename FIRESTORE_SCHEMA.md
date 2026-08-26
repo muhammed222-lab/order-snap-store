@@ -1,4 +1,4 @@
-# Shoroye's Store — Firestore Schema
+# Marketing for a Minimart Store — Firestore Schema
 # Project: shoroye-53ae0
 
 ---

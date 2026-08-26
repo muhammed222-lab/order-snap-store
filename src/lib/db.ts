@@ -1,5 +1,5 @@
 /**
- * Shoroye's Store — Firestore service layer
+ * Marketing for a Minimart Store — Firestore service layer
  * Project: shoroye-53ae0
  *
  * Collections:

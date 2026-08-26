@@ -42,7 +42,7 @@ const Header = ({ onCartClick, cartItemCount, onSearchChange }: HeaderProps) => 
 
         {/* Logo */}
         <Link to="/" className="flex-shrink-0">
-          <img src="/image.png" alt="Shoroye's Store" className="h-9 w-auto object-contain" />
+          <img src="/image.png" alt="Marketing for a Minimart Store" className="h-9 w-auto object-contain" />
         </Link>
 
         {/* Search */}
